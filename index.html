@@ -1,0 +1,392 @@
+import React, { useState, useEffect } from 'react';
+import { Heart, Zap, Box, Shield, Skull, Trophy, Map, Activity, AlertTriangle, ArrowRight, RefreshCw, Star, ChevronLeft, Play, Target, Building2, Wind, Droplets } from 'lucide-react';
+
+// --- DATA GAME & KONFIGURASI ---
+
+const BADGES = {
+  FOREST: { id: 'forest', name: 'Rimba Survivor', icon: '🌲', desc: 'Bertahan hidup di hutan belantara.' },
+  MOUNTAIN: { id: 'mountain', name: 'Penakluk Puncak', icon: '🏔️', desc: 'Menaklukan dinginnya pegunungan.' },
+  SEA: { id: 'sea', name: 'Kapten Samudra', icon: '⚓', desc: 'Selamat dari terombang-ambing di lautan.' },
+  CITY: { id: 'city', name: 'Legenda Kota', icon: '🏙️', desc: 'Bertahan di reruntuhan kota pasca-bencana.' }
+};
+
+const LEVELS = [
+  {
+    id: 1,
+    name: 'Hutan Belantara',
+    desc: 'Pesawatmu jatuh di hutan tropis. Temukan jalan keluar.',
+    badge: BADGES.FOREST,
+    daysToSurvive: 5,
+    background: 'bg-emerald-950',
+    accent: 'border-emerald-500',
+    icon: '🌲',
+    dailyEvents: {
+      1: [{ text: 'Ada tas tersangkut di dahan tinggi.', choices: [{ text: 'Panjat dahan', effect: { health: -5, energy: -20, supplies: 15 }, narrative: 'Kamu berhasil mengambil tas, tapi tanganmu lecet.' }, { text: 'Cari di bawah', effect: { health: 0, energy: -5, supplies: 5 }, narrative: 'Hanya ada beberapa botol air yang tersisa.' }] }],
+      2: [{ text: 'Hujan deras turun. Kamu butuh perlindungan.', choices: [{ text: 'Bangun atap daun', effect: { health: 0, energy: -25, supplies: -5 }, narrative: 'Shelter buatanmu cukup hangat.' }, { text: 'Gua kecil', effect: { health: -15, energy: -5, supplies: 0 }, narrative: 'Gua itu ternyata sarang serangga penyengat.' }] }],
+      3: [{ text: 'Persediaan makananmu menipis.', choices: [{ text: 'Makan serangga kayu', effect: { health: -5, energy: 20, supplies: 0 }, narrative: 'Protein tinggi meski rasanya aneh.' }, { text: 'Tahan lapar', effect: { health: -10, energy: -15, supplies: 0 }, narrative: 'Perutmu perih luar biasa.' }] }],
+      4: [{ text: 'Kabut mulai menyelimuti hutan.', choices: [{ text: 'Gunakan tali penanda', effect: { health: 0, energy: -10, supplies: -5 }, narrative: 'Kamu tidak tersesat.' }, { text: 'Jalan terus', effect: { health: -5, energy: -20, supplies: 0 }, narrative: 'Kamu sempat berputar-putar.' }] }],
+      5: [{ text: 'Pesisir pantai sudah terlihat!', choices: [{ text: 'Turun lewat tebing', effect: { health: -15, energy: -15, supplies: 0 }, narrative: 'Hampir jatuh, tapi sampai!' }, { text: 'Cari tangga alami', effect: { health: 0, energy: -25, supplies: 0 }, narrative: 'Sangat lelah tapi selamat.' }] }]
+    }
+  },
+  {
+    id: 2,
+    name: 'Pegunungan Es',
+    desc: 'Hindari hipotermia dan badai di puncak salju.',
+    badge: BADGES.MOUNTAIN,
+    daysToSurvive: 5,
+    background: 'bg-slate-900',
+    accent: 'border-blue-400',
+    icon: '🏔️',
+    dailyEvents: {
+      1: [{ text: 'Angin kencang mulai berhembus.', choices: [{ text: 'Cari perlindungan', effect: { health: 0, energy: -15, supplies: 0 }, narrative: 'Aman dari angin.' }, { text: 'Jalan terus', effect: { health: -20, energy: -5, supplies: 0 }, narrative: 'Hipotermia ringan.' }] }],
+      2: [{ text: 'Badai salju besar datang.', choices: [{ text: 'Gali lubang salju', effect: { health: 5, energy: -30, supplies: 0 }, narrative: 'Capek tapi hangat.' }, { text: 'Cari pohon pinus', effect: { health: -15, energy: -10, supplies: 0 }, narrative: 'Tertiup badai.' }] }],
+      3: [{ text: 'Oksigen mulai tipis.', choices: [{ text: 'Jalan perlahan', effect: { health: 0, energy: -15, supplies: 0 }, narrative: 'Napas terjaga.' }, { text: 'Lari mendaki', effect: { health: -10, energy: -30, supplies: 0 }, narrative: 'Hampir pingsan.' }] }],
+      4: [{ text: 'Ada retakan es di depan.', choices: [{ text: 'Lompat', effect: { health: -5, energy: -10, supplies: 0 }, narrative: 'Berhasil, tapi lutut sakit.' }, { text: 'Pakai tongkat es', effect: { health: 0, energy: -15, supplies: -5 }, narrative: 'Peralatanmu rusak.' }] }],
+      5: [{ text: 'Stasiun riset terlihat!', choices: [{ text: 'Meluncur', effect: { health: -10, energy: -10, supplies: -10 }, narrative: 'Sampai dengan cepat!' }, { text: 'Turun pelan', effect: { health: 0, energy: -20, supplies: 0 }, narrative: 'Selamat tapi lemas.' }] }]
+    }
+  },
+  {
+    id: 3,
+    name: 'Lautan Lepas',
+    desc: 'Rakitmu terombang-ambing di samudra luas.',
+    badge: BADGES.SEA,
+    daysToSurvive: 6,
+    background: 'bg-blue-950',
+    accent: 'border-cyan-500',
+    icon: '⚓',
+    dailyEvents: {
+      1: [{ text: 'Matahari sangat terik.', choices: [{ text: 'Tutup kepala', effect: { health: 0, energy: -5, supplies: 0 }, narrative: 'Kepala terlindungi.' }, { text: 'Biarkan saja', effect: { health: -15, energy: -10, supplies: 0 }, narrative: 'Pusing luar biasa.' }] }],
+      2: [{ text: 'Hujan deras turun.', choices: [{ text: 'Tampung air', effect: { health: 0, energy: -20, supplies: 30 }, narrative: 'Stok air melimpah!' }, { text: 'Mandi air hujan', effect: { health: 10, energy: -5, supplies: 0 }, narrative: 'Badan segar.' }] }],
+      3: [{ text: 'Bibir pecah-pecah.', choices: [{ text: 'Pakai lemak ikan', effect: { health: 5, energy: 0, supplies: -5 }, narrative: 'Terasa lebih baik.' }, { text: 'Pakai air laut', effect: { health: -10, energy: 0, supplies: 0 }, narrative: 'Makin perih.' }] }],
+      4: [{ text: 'Paus besar muncul.', choices: [{ text: 'Diam', effect: { health: 0, energy: -10, supplies: 0 }, narrative: 'Hanya lewat.' }, { text: 'Sentuh', effect: { health: -10, energy: -15, supplies: 0 }, narrative: 'Rakit terbalik!' }] }],
+      5: [{ text: 'Rakit bocor.', choices: [{ text: 'Tambal', effect: { health: 0, energy: -15, supplies: -5 }, narrative: 'Bocor berhenti.' }, { text: 'Biarkan', effect: { health: -10, energy: -10, supplies: -10 }, narrative: 'Barang hanyut.' }] }],
+      6: [{ text: 'Daratan terlihat!', choices: [{ text: 'Berenang', effect: { health: -10, energy: -30, supplies: 0 }, narrative: 'Sampai di pantai.' }, { text: 'Tunggu ombak', effect: { health: 0, energy: -10, supplies: 0 }, narrative: 'Terdampar pelan.' }] }]
+    }
+  },
+  {
+    id: 4,
+    name: 'Kota Mati',
+    desc: 'Bertahan di reruntuhan peradaban pasca-bencana.',
+    badge: BADGES.CITY,
+    daysToSurvive: 7,
+    background: 'bg-zinc-900',
+    accent: 'border-orange-500',
+    icon: '🏙️',
+    dailyEvents: {
+      1: [{ text: 'Menemukan supermarket yang sudah dijarah.', choices: [{ text: 'Cari di gudang', effect: { health: -5, energy: -15, supplies: 25 }, narrative: 'Kaleng makanan ditemukan!' }, { text: 'Cari di rak', effect: { health: 0, energy: -5, supplies: 5 }, narrative: 'Hanya sisa bungkus.' }] }],
+      2: [{ text: 'Pipa gas tua bocor di jalan utama.', choices: [{ text: 'Masker kain', effect: { health: -10, energy: -10, supplies: -5 }, narrative: 'Sesak tapi selamat.' }, { text: 'Jalan memutar', effect: { health: 0, energy: -25, supplies: 0 }, narrative: 'Melelahkan sekali.' }] }],
+      3: [{ text: 'Langit gedung tua tampak akan runtuh.', choices: [{ text: 'Lari menyeberang', effect: { health: -15, energy: -10, supplies: 0 }, narrative: 'Tertimpa beton kecil.' }, { text: 'Tunggu reda', effect: { health: 0, energy: -10, supplies: 0 }, narrative: 'Aman tapi lambat.' }] }],
+      4: [{ text: 'Ada tandon air di atap gedung.', choices: [{ text: 'Panjat tangga', effect: { health: -5, energy: -25, supplies: 20 }, narrative: 'Air keruh tapi ada.' }, { text: 'Abaikan', effect: { health: 0, energy: 0, supplies: 0 }, narrative: 'Haus mencekik.' }] }],
+      5: [{ text: 'Hujan asam mulai turun.', choices: [{ text: 'Masuk bunker', effect: { health: 5, energy: -10, supplies: -5 }, narrative: 'Hangat dan aman.' }, { text: 'Halte bus', effect: { health: -15, energy: -5, supplies: 0 }, narrative: 'Kulit teriritasi.' }] }],
+      6: [{ text: 'Terjebak di lift yang macet.', choices: [{ text: 'Paksa buka', effect: { health: -5, energy: -25, supplies: 0 }, narrative: 'Berhasil keluar.' }, { text: 'Cari panel', effect: { health: 0, energy: -20, supplies: -5 }, narrative: 'Butuh waktu lama.' }] }],
+      7: [{ text: 'Helikopter penyelamat mendarat!', choices: [{ text: 'Lari ke atap', effect: { health: -10, energy: -30, supplies: 0 }, narrative: 'Tepat waktu!' }, { text: 'Gunakan suar', effect: { health: 0, energy: -10, supplies: -15 }, narrative: 'Dijemput perlahan.' }] }]
+    }
+  }
+];
+
+// --- KOMPONEN UI ---
+
+const StatBar = ({ icon: Icon, value, label, color }) => (
+  <div className="flex items-center gap-3 w-full group">
+    <div className={`p-1.5 rounded-lg ${color.replace('bg-', 'bg-opacity-20 text-')} border border-white/5`}>
+      <Icon size={14} />
+    </div>
+    <div className="flex-grow">
+      <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1 group-hover:text-white transition-colors">
+        <span>{label}</span>
+        <span>{value}%</span>
+      </div>
+      <div className="w-full bg-black h-1.5 rounded-full overflow-hidden border border-white/5">
+        <div 
+          className={`h-full transition-all duration-700 ease-out ${color} shadow-[0_0_10px_rgba(0,0,0,0.5)]`} 
+          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+        ></div>
+      </div>
+    </div>
+  </div>
+);
+
+export default function App() {
+  const [gameState, setGameState] = useState('MENU'); 
+  const [currentLevelIndex, setCurrentLevelIndex] = useState(0);
+  const [stats, setStats] = useState({ health: 100, energy: 100, supplies: 100 });
+  const [day, setDay] = useState(1);
+  const [score, setScore] = useState(0);
+  const [earnedBadges, setEarnedBadges] = useState([]);
+  const [currentEvent, setCurrentEvent] = useState(null);
+  const [feedback, setFeedback] = useState('');
+  const [isReadyForEvent, setIsReadyForEvent] = useState(false);
+
+  const startLevel = (index) => {
+    setStats({ health: 100, energy: 100, supplies: 100 });
+    setDay(1);
+    setCurrentLevelIndex(index);
+    setGameState('PLAYING');
+    setFeedback('');
+    setIsReadyForEvent(false);
+    setCurrentEvent(getRandomEventForDay(index, 1));
+  };
+
+  const getRandomEventForDay = (levelIdx, currentDay) => {
+    const level = LEVELS[levelIdx];
+    const dailyPool = level.dailyEvents[currentDay] || level.dailyEvents[1];
+    return dailyPool[Math.floor(Math.random() * dailyPool.length)];
+  };
+
+  const handleChoice = (choice) => {
+    const newStats = {
+      health: Math.max(0, Math.min(100, stats.health + choice.effect.health)),
+      energy: Math.max(0, Math.min(100, stats.energy + choice.effect.energy)),
+      supplies: Math.max(0, Math.min(100, stats.supplies + choice.effect.supplies))
+    };
+
+    setFeedback(choice.narrative);
+    setStats(newStats);
+    setScore(prev => prev + 125);
+
+    if (newStats.health <= 0 || newStats.energy <= 0) {
+      setTimeout(() => setGameState('GAMEOVER'), 1500);
+      return;
+    }
+
+    const level = LEVELS[currentLevelIndex];
+    if (day >= level.daysToSurvive) {
+      setTimeout(() => {
+        if (!earnedBadges.includes(level.badge.id)) setEarnedBadges([...earnedBadges, level.badge.id]);
+        setGameState('LEVEL_COMPLETE');
+      }, 1500);
+    } else {
+      setTimeout(() => {
+        const nextDay = day + 1;
+        setDay(nextDay);
+        setIsReadyForEvent(false);
+        setFeedback('');
+        setCurrentEvent(getRandomEventForDay(currentLevelIndex, nextDay));
+      }, 2000);
+    }
+  };
+
+  const level = LEVELS[currentLevelIndex];
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white flex items-center justify-center p-6 font-sans selection:bg-red-500/30">
+      {/* LANDSCAPE CONTAINER: W-4xl, H-[500px] */}
+      <div className="w-full max-w-5xl bg-[#0c0c0c] rounded-[2.5rem] border border-white/5 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col h-[520px] relative">
+        
+        {/* HEADER */}
+        <div className="px-8 py-5 border-b border-white/5 bg-black/40 backdrop-blur-xl flex justify-between items-center z-20">
+          <div className="flex items-center gap-6">
+            {gameState !== 'MENU' && (
+              <button onClick={() => setGameState(gameState === 'PLAYING' ? 'SELECT_LEVEL' : 'MENU')} className="p-2 hover:bg-white/5 rounded-full transition-colors text-gray-400 hover:text-white">
+                <ChevronLeft size={24} />
+              </button>
+            )}
+            <div className="flex flex-col">
+              <h1 className="font-black text-2xl italic tracking-tighter leading-none">LIFE ON THE <span className="text-red-600">EDGE</span></h1>
+              <span className="text-[9px] font-bold text-gray-600 tracking-[0.4em] uppercase mt-1">Advanced Survivor Protocol v2.0</span>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-8">
+             <div className="flex gap-4 opacity-60">
+                {Object.values(BADGES).map(b => (
+                   <span key={b.id} className={`${earnedBadges.includes(b.id) ? 'grayscale-0' : 'grayscale'}`}>{b.icon}</span>
+                ))}
+             </div>
+             {gameState === 'PLAYING' && (
+               <div className="flex items-center gap-2 bg-red-600/10 px-4 py-1.5 rounded-full border border-red-600/20">
+                 <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse"></div>
+                 <span className="text-[10px] font-black uppercase tracking-widest">Live</span>
+               </div>
+             )}
+          </div>
+        </div>
+
+        {/* MAIN CONTENT AREA */}
+        <div className="flex-grow relative overflow-hidden">
+          
+          {gameState === 'MENU' && (
+            <div className="flex h-full animate-fadeIn">
+               <div className="w-1/2 p-12 flex flex-col justify-center space-y-8">
+                 <div>
+                   <h2 className="text-7xl font-black mb-4 uppercase italic leading-[0.85] tracking-tighter">SIAP <br/> MENANTANG <br/> <span className="text-red-600">MAUT?</span></h2>
+                   <p className="text-gray-500 text-sm max-w-xs leading-relaxed">Setiap keputusan adalah garis tipis antara bertahan hidup atau menjadi sejarah di tanah tak bertuan.</p>
+                 </div>
+                 <button onClick={() => setGameState('SELECT_LEVEL')} className="group relative w-fit px-12 py-5 bg-white text-black font-black rounded-2xl overflow-hidden transition-all hover:scale-105 active:scale-95 shadow-2xl">
+                   <div className="absolute inset-0 bg-red-600 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                   <span className="relative z-10 group-hover:text-white transition-colors uppercase italic tracking-tighter text-xl">Masuk Zona Bahaya</span>
+                 </button>
+               </div>
+               <div className="w-1/2 relative bg-gradient-to-l from-red-900/10 to-transparent flex items-center justify-center">
+                  <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10"></div>
+                  <div className="relative p-12 bg-red-600/5 rounded-full border border-red-600/10 animate-pulse">
+                     <Skull size={180} className="text-red-600/20" />
+                  </div>
+               </div>
+            </div>
+          )}
+
+          {gameState === 'SELECT_LEVEL' && (
+            <div className="p-10 h-full flex flex-col animate-fadeIn">
+              <h2 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em] mb-8">Pilih Medan Tempur</h2>
+              <div className="grid grid-cols-2 gap-4 flex-grow overflow-y-auto pr-2 custom-scrollbar">
+                {LEVELS.map((lvl, idx) => (
+                  <button 
+                    key={lvl.id} 
+                    onClick={() => startLevel(idx)} 
+                    className={`group relative p-6 rounded-[2rem] border border-white/5 ${lvl.background} hover:scale-[1.01] transition-all duration-300 text-left overflow-hidden h-32 flex items-center`}
+                  >
+                    <div className="absolute right-0 top-0 p-4 opacity-5 group-hover:opacity-20 transition-all text-8xl transform translate-x-4 -translate-y-4">{lvl.icon}</div>
+                    <div className="relative z-10 flex gap-5 items-center w-full">
+                       <div className="w-16 h-16 shrink-0 rounded-2xl bg-black/40 backdrop-blur-md flex items-center justify-center text-3xl border border-white/10 group-hover:border-white/30">
+                         {lvl.icon}
+                       </div>
+                       <div className="flex-grow">
+                         <h3 className="text-xl font-black uppercase italic tracking-tighter leading-none mb-1">{lvl.name}</h3>
+                         <p className="text-[10px] text-white/50 mb-2 line-clamp-1 italic">{lvl.desc}</p>
+                         <div className="flex items-center gap-3">
+                            <span className="text-[9px] font-bold bg-white/10 px-2 py-0.5 rounded uppercase tracking-widest">{lvl.daysToSurvive} Hari</span>
+                            <span className="text-[9px] font-bold text-red-500 uppercase tracking-widest">Resiko Tinggi</span>
+                         </div>
+                       </div>
+                       <ArrowRight size={20} className="text-white/20 group-hover:text-white transform group-hover:translate-x-1 transition-all" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {gameState === 'PLAYING' && (
+            <div className="h-full flex animate-fadeIn">
+              {/* LEFT SIDE: STATS (30%) */}
+              <div className="w-[30%] p-8 bg-black/40 border-r border-white/5 flex flex-col justify-between">
+                 <div className="space-y-8">
+                    <div className="p-4 bg-white/5 rounded-2xl border border-white/5">
+                      <div className="flex items-center gap-3 mb-2">
+                        <span className="text-2xl">{level.icon}</span>
+                        <div>
+                          <h3 className="text-sm font-black italic tracking-tighter uppercase leading-none">{level.name}</h3>
+                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Hari {day} / {level.daysToSurvive}</span>
+                        </div>
+                      </div>
+                      <div className="h-1 w-full bg-gray-900 mt-3 rounded-full overflow-hidden">
+                         <div className="h-full bg-red-600 transition-all" style={{ width: `${(day/level.daysToSurvive)*100}%` }}></div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-5">
+                      <StatBar icon={Heart} value={stats.health} label="Kesehatan" color="bg-red-600" />
+                      <StatBar icon={Zap} value={stats.energy} label="Energi" color="bg-yellow-500" />
+                      <StatBar icon={Box} value={stats.supplies} label="Perbekalan" color="bg-blue-600" />
+                    </div>
+                 </div>
+
+                 <div className="pt-6 border-t border-white/5">
+                   <div className="text-[10px] font-bold text-yellow-500/50 uppercase tracking-[0.2em] mb-1">Skor Akumulasi</div>
+                   <div className="text-3xl font-black italic tracking-tighter text-yellow-500">{score}</div>
+                 </div>
+              </div>
+
+              {/* RIGHT SIDE: INTERACTION (70%) */}
+              <div className={`w-[70%] p-8 flex flex-col ${level.background} relative`}>
+                <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"></div>
+                
+                <div className="relative z-10 h-full flex flex-col items-center justify-center">
+                   {!isReadyForEvent && !feedback ? (
+                      <button onClick={() => setIsReadyForEvent(true)} className="group flex items-center gap-10 bg-black/50 p-8 rounded-[3rem] border border-white/10 hover:border-white/30 transition-all">
+                        <div className="relative p-6 bg-white text-black rounded-full shadow-2xl group-hover:scale-110 transition-transform">
+                           <Play size={32} fill="currentColor" />
+                        </div>
+                        <div className="text-left">
+                           <span className="text-[10px] font-bold text-white/40 uppercase tracking-[0.4em] block mb-2">Sistem Siap</span>
+                           <h4 className="text-4xl font-black italic tracking-tighter leading-none">MULAI HARI {day}</h4>
+                        </div>
+                      </button>
+                   ) : feedback ? (
+                      <div className="text-center space-y-8 max-w-lg animate-fadeUp">
+                         <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/10 text-xs font-bold uppercase tracking-widest">
+                            <Activity size={14} className="animate-pulse text-red-500" /> Hasil Aksi
+                         </div>
+                         <p className="text-3xl font-black italic leading-tight tracking-tight">"{feedback}"</p>
+                         <div className="flex items-center justify-center gap-3 opacity-30">
+                            <div className="w-1.5 h-1.5 bg-white rounded-full animate-bounce" style={{animationDelay: '0s'}}></div>
+                            <div className="w-1.5 h-1.5 bg-white rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                            <div className="w-1.5 h-1.5 bg-white rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                         </div>
+                      </div>
+                   ) : (
+                      <div className="w-full max-w-xl space-y-10 animate-fadeIn">
+                        <div className="text-center">
+                           <span className="text-[10px] font-black text-red-500 uppercase tracking-[0.5em] mb-4 block">Kontingensi Terdeteksi</span>
+                           <h4 className="text-3xl font-black italic tracking-tighter leading-tight">{currentEvent?.text}</h4>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          {currentEvent?.choices.map((choice, idx) => (
+                            <button 
+                              key={idx} 
+                              onClick={() => handleChoice(choice)} 
+                              className="group bg-black/40 hover:bg-white text-white hover:text-black border border-white/10 p-6 rounded-3xl font-black text-sm transition-all uppercase italic text-left relative overflow-hidden active:scale-95"
+                            >
+                              <span className="relative z-10">{choice.text}</span>
+                              <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all">
+                                <ArrowRight size={18} />
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                   )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {(gameState === 'LEVEL_COMPLETE' || gameState === 'GAMEOVER') && (
+            <div className="flex h-full animate-fadeIn">
+               <div className={`w-1/2 flex flex-col items-center justify-center p-12 ${gameState === 'LEVEL_COMPLETE' ? 'bg-yellow-500/5' : 'bg-red-600/5'}`}>
+                  <div className={`p-10 rounded-[3rem] border ${gameState === 'LEVEL_COMPLETE' ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-red-600/10 border-red-600/20'}`}>
+                    {gameState === 'LEVEL_COMPLETE' ? <Trophy size={100} className="text-yellow-500" /> : <Skull size={100} className="text-red-600" />}
+                  </div>
+               </div>
+               <div className="w-1/2 p-12 flex flex-col justify-center space-y-8">
+                  <div>
+                    <h2 className="text-5xl font-black uppercase italic tracking-tighter mb-4 leading-none">
+                      {gameState === 'LEVEL_COMPLETE' ? 'MISI <br/> BERHASIL' : 'MISI <br/> GAGAL'}
+                    </h2>
+                    <p className="text-gray-500 text-sm leading-relaxed">
+                      {gameState === 'LEVEL_COMPLETE' 
+                        ? 'Analisis taktis: Kamu menunjukkan insting bertahan hidup yang luar biasa. Lencana kehormatan telah diberikan.' 
+                        : 'Analisis taktis: Kesalahan fatal terdeteksi. Alam tidak memberikan kesempatan kedua bagi yang lemah.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    <button onClick={() => setGameState('SELECT_LEVEL')} className={`py-5 font-black rounded-2xl transition-all shadow-2xl uppercase italic tracking-tighter text-lg ${gameState === 'LEVEL_COMPLETE' ? 'bg-white text-black hover:bg-yellow-500' : 'bg-red-600 text-white hover:bg-white hover:text-black'}`}>
+                      {gameState === 'LEVEL_COMPLETE' ? 'Lanjut Medan Tempur' : 'Coba Lagi'}
+                    </button>
+                    <button onClick={() => setGameState('MENU')} className="py-4 bg-transparent text-gray-500 font-black rounded-2xl border border-white/5 hover:bg-white/5 transition-all uppercase italic tracking-tighter text-xs tracking-widest">
+                      Keluar ke Terminal Utama
+                    </button>
+                  </div>
+               </div>
+            </div>
+          )}
+        </div>
+
+        {/* BOTTOM DECORATIVE BAR */}
+        <div className="h-2 bg-gradient-to-r from-red-600/20 via-white/5 to-blue-600/20"></div>
+      </div>
+
+      <style>{`
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+        .animate-fadeUp { animation: fadeUp 0.4s ease-out forwards; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+      `}</style>
+    </div>
+  );
+}
